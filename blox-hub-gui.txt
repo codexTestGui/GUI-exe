@@ -1,781 +1,1031 @@
-<!doctype html>
-<html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Blox Hub GUI (1:1)</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      body {
-        min-height: 100vh;
-        width: 100%;
-        background: #0b0b0d;
-        color: #f5f5f5;
-        font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        padding: 12px;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      .mini-toggle {
-        position: fixed;
-        left: 20px;
-        top: 20px;
-        z-index: 40;
-        width: 48px;
-        height: 48px;
-        border-radius: 8px;
-        background: #161616;
-        border: 1px solid #2c2c2c;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: border-color 150ms ease;
-      }
-
-      .mini-toggle:hover {
-        border-color: rgba(198, 177, 41, 0.8);
-      }
-
-      .hub-scale-wrap {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-      }
-
-      .hub-window {
-        width: 950px;
-        height: 554px;
-        border-radius: 12px;
-        border: 1px solid #bda828;
-        background: #161616;
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        user-select: none;
-      }
-
-      .hub-header {
-        height: 110px;
-        width: 100%;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        background: #161616;
-        cursor: grab;
-      }
-
-      .hub-header:active {
-        cursor: grabbing;
-      }
-
-      .hub-logo-slot {
-        width: 154px;
-        height: 100%;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding-right: 8px;
-      }
-
-      .hub-tabs {
-        flex: 1;
-        height: 64px;
-        background: #232323;
-        border-top-left-radius: 8px;
-        border-bottom-left-radius: 8px;
-        padding: 0 14px;
-        display: flex;
-        align-items: center;
-        gap: 26px;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-      }
-
-      .hub-tabs::-webkit-scrollbar {
-        display: none;
-      }
-
-      .hub-tab {
-        width: 194px;
-        height: 38px;
-        flex-shrink: 0;
-        border: none;
-        border-radius: 6px;
-        font-family: inherit;
-        font-size: 15.5px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background-color 150ms ease, color 150ms ease;
-        background: #4e4e4e;
-        color: #d8d8d8;
-      }
-
-      .hub-tab:hover {
-        background: #5b5b5b;
-        color: #ffffff;
-      }
-
-      .hub-tab.active {
-        background: #808080;
-        color: #ffffff;
-      }
-
-      .hub-body {
-        flex: 1;
-        min-height: 0;
-        padding: 0 13px 10px 13px;
-        display: flex;
-        gap: 12px;
-      }
-
-      .hub-panel {
-        flex: 1;
-        height: 100%;
-        border-radius: 8px;
-        background: #121212;
-        border: 1px solid #1a1a1a;
-        padding: 36px 24px 12px 24px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .hub-panel::-webkit-scrollbar {
-        width: 4px;
-      }
-
-      .hub-panel::-webkit-scrollbar-track {
-        background: transparent;
-      }
-
-      .hub-panel::-webkit-scrollbar-thumb {
-        background: #2a2a2a;
-        border-radius: 9999px;
-      }
-
-      .panel-title {
-        font-size: 15.5px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: #d6d6d6;
-        text-align: center;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        flex-shrink: 0;
-      }
-
-      .panel-divider {
-        width: 100%;
-        height: 1px;
-        background: #242424;
-        flex-shrink: 0;
-      }
-
-      .panel-divider.left {
-        margin-top: 17px;
-      }
-
-      .panel-divider.right {
-        margin-top: 14px;
-      }
-
-      .counter-label {
-        margin-top: 43px;
-        margin-bottom: 63px;
-        font-size: 16px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: #e4e4e4;
-        text-align: center;
-        font-variant-numeric: tabular-nums;
-        line-height: 1;
-        flex-shrink: 0;
-      }
-
-      .rows-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-      }
-
-      .rows-stack.top-gap {
-        margin-top: 19px;
-      }
-
-      .toggle-row {
-        width: 100%;
-        height: 59px;
-        border: none;
-        border-radius: 6px;
-        background: #1f1f1f;
-        padding: 0 15px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-shrink: 0;
-        cursor: pointer;
-        font-family: inherit;
-        text-align: left;
-        transition: background-color 150ms ease;
-      }
-
-      .toggle-row.left-row {
-        height: 60px;
-      }
-
-      .toggle-row:hover {
-        background: #252525;
-      }
-
-      .toggle-label {
-        font-size: 15.5px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: #888888;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        transition: color 150ms ease;
-      }
-
-      .toggle-row.on .toggle-label {
-        color: #e4e4e4;
-      }
-
-      .check-circle {
-        width: 38px;
-        height: 38px;
-        border-radius: 9999px;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #393939;
-        transition: background-color 150ms ease;
-      }
-
-      .toggle-row.on .check-circle {
-        background: #3688e8;
-      }
-
-      .dropdown-row {
-        position: relative;
-        height: 59px;
-        width: 100%;
-        border-radius: 6px;
-        background: #1f1f1f;
-        padding: 0 15px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-shrink: 0;
-      }
-
-      .dropdown-label {
-        font-size: 15.5px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: #8e8e8e;
-        white-space: nowrap;
-      }
-
-      .dropdown-wrap {
-        position: relative;
-      }
-
-      .dropdown-btn {
-        width: 224px;
-        height: 41px;
-        border-radius: 6px;
-        border: 1px solid #353535;
-        background: #1f1f1f;
-        padding: 0 14px;
-        display: flex;
-        align-items: center;
-        text-align: left;
-        font-family: inherit;
-        font-size: 15.5px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: #c8c8c8;
-        cursor: pointer;
-        transition: border-color 150ms ease;
-      }
-
-      .dropdown-btn:hover {
-        border-color: #4a4a4a;
-      }
-
-      .dropdown-menu {
-        position: absolute;
-        right: 0;
-        top: 46px;
-        z-index: 30;
-        width: 224px;
-        border-radius: 6px;
-        border: 1px solid #3a3a3a;
-        background: #1d1d1d;
-        padding: 4px 0;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
-        list-style: none;
-      }
-
-      .dropdown-item {
-        width: 100%;
-        border: none;
-        background: transparent;
-        padding: 8px 14px;
-        text-align: left;
-        font-family: inherit;
-        font-size: 14.5px;
-        font-weight: 600;
-        color: #b5b5b5;
-        cursor: pointer;
-      }
-
-      .dropdown-item:hover {
-        background: #262626;
-        color: #ffffff;
-      }
-
-      .dropdown-item.selected {
-        background: #2c2c2c;
-        color: #ffffff;
-      }
-    </style>
-  </head>
-  <body>
-    <button
-      id="miniToggleBtn"
-      class="mini-toggle"
-      type="button"
-      aria-label="Thu gọn hoặc mở giao diện Hub"
-      title="Ẩn / Hiện Hub GUI"
-    ></button>
-
-    <div id="scaleWrap" class="hub-scale-wrap">
-      <div id="scaleInner" style="width: 950px; height: 554px; transform-origin: center center;">
-        <section id="hubWindow" class="hub-window" aria-label="Blox Hub GUI">
-          <header id="hubHeader" class="hub-header">
-            <div id="headerLogoSlot" class="hub-logo-slot"></div>
-            <nav id="hubTabs" class="hub-tabs" aria-label="Hub Tabs"></nav>
-          </header>
-
-          <div class="hub-body">
-            <div id="leftPanel" class="hub-panel"></div>
-            <div id="rightPanel" class="hub-panel"></div>
-          </div>
-        </section>
-      </div>
-    </div>
-
-    <script>
-      const LOGO_SVG = `
-        <svg viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg" width="58" height="38" aria-hidden="true">
-          <defs>
-            <linearGradient id="hub-logo-gold" x1="4" y1="4" x2="60" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#F8E436" />
-              <stop offset="50%" stop-color="#F5DA16" />
-              <stop offset="100%" stop-color="#E6C50E" />
-            </linearGradient>
-            <linearGradient id="hub-logo-sheen" x1="10" y1="6" x2="54" y2="36" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FFF7BE" />
-              <stop offset="100%" stop-color="#F6E03A" />
-            </linearGradient>
-          </defs>
-          <path d="M5.5 32.5C4.2 25.4 4.8 16.8 8.8 11.4C12.4 6.6 18.6 5.4 22.8 7.6C25.8 9.2 27.1 13.4 26.2 17.5C24.8 23.8 21.8 31.8 18.2 39.2L14.8 40.4C17.8 32.1 20.5 23.8 21.2 17.3C21.6 13.3 19.7 10.7 16.7 10.5C13.3 10.3 10.4 13.6 9.5 18.9C8.7 23.6 9.4 28.8 11.2 32.8L5.5 32.5Z" fill="url(#hub-logo-gold)" />
-          <path d="M11.8 31.2C14.1 30.8 16.6 29.1 19.2 26.2L20.4 29.4C17.6 32.4 14.3 34.4 10.8 34.2L11.8 31.2Z" fill="url(#hub-logo-gold)" />
-          <path d="M27.8 9.2C34.2 6.8 44.8 6.4 55.6 7.4C58.8 7.7 60.4 9.8 59.1 12.6C56.2 18.9 47.4 25.5 39.2 30.8C45.6 30.6 51.8 30.4 56.8 29.4L54.2 34.4C45.8 36.2 34.4 36.6 26.2 35.8C23.6 35.5 22.8 33.1 24.4 30.8C29.4 24.1 38.8 18.2 47.4 12.6C41.2 12.4 33.8 12.9 28.4 14.3L27.8 9.2Z" fill="url(#hub-logo-gold)" />
-          <path d="M7.8 28.5C7.1 22.4 8.2 15.8 11.2 12.2C14.1 8.8 18.4 8.5 20.6 10.2C22.4 11.6 22.9 14.5 22.1 18.2C21.1 22.8 18.9 30.1 16.4 36.8" stroke="url(#hub-logo-sheen)" stroke-width="1.7" stroke-linecap="round" opacity="0.86" />
-          <path d="M31.2 10.4C38.6 9.2 47.2 9.1 54.4 9.9M30.1 32.8C37.8 33.6 45.8 33.2 52.8 31.8" stroke="url(#hub-logo-sheen)" stroke-width="1.8" stroke-linecap="round" opacity="0.82" />
-        </svg>
-      `;
-
-      const GEAR_SVG = `
-        <svg viewBox="0 0 24 24" fill="currentColor" width="17" height="17" style="color:#9A9A9A" aria-hidden="true">
-          <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" />
-        </svg>
-      `;
-
-      const CHECK_SVG = `
-        <svg viewBox="0 0 24 24" fill="none" width="22" height="22">
-          <path d="M5.5 12.6L9.8 16.8L18.5 7.6" stroke="#161616" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      `;
-
-      const TABS = [
-        { id: 'main', label: 'Main' },
-        { id: 'item-farm', label: 'Item Farm' },
-        { id: 'race-v4', label: 'Race V4' },
-        { id: 'cua-hang', label: 'Cửa Hàng' },
-        { id: 'sea-events', label: 'Sea Events' },
-      ];
-
-      const WEAPON_OPTIONS = ['Cận chiến', 'Kiếm', 'Trái Ác Quỷ', 'Súng'];
-
-      const state = {
-        activeTab: 'main',
-        isOpen: true,
-        cakePrinceKills: 16,
-        selectedWeapon: 'Cận chiến',
-        dropdownOpen: false,
-        toggles: {
-          autoFarmCakePrince: false,
-          autoCakePrince: false,
-          fastAttack: true,
-          bringMob: true,
-          getQuestWhenFarm: true,
-          activateRaceV3: false,
-          autoHaki: false,
-          autoHopServer: false,
-          autoCdk: false,
-          autoSoulGuitar: false,
-          autoTushita: false,
-          autoYama: false,
-          autoSaber: true,
-          autoPoleV2: false,
-          autoMirage: false,
-          autoPullLever: false,
-          autoTrial: false,
-          autoTrainV4: false,
-          killPlayerTrial: false,
-          autoGear: true,
-          autoBuyBone: false,
-          randomFruit: false,
-          autoStoreFruit: true,
-          buyLegendarySword: false,
-          buyHakiColor: false,
-          refundStats: false,
-          autoSeaBeast: false,
-          autoTerrorShark: false,
-          autoShipRaid: false,
-          autoLeviathan: false,
-          flyBoat: false,
-          waterWalk: true,
-        },
-      };
-
-      function getSections() {
-        const t = (id) => Boolean(state.toggles[id]);
-        if (state.activeTab === 'main') {
-          return {
-            left: {
-              title: 'Farm Cake Prince',
-              counterLabel: `Kill Cake Prince: ${state.cakePrinceKills}`,
-              toggles: [
-                { id: 'autoFarmCakePrince', label: 'Auto Farm Cake Prince', enabled: t('autoFarmCakePrince') },
-                { id: 'autoCakePrince', label: 'Auto Cake Prince', enabled: t('autoCakePrince') },
-              ],
-            },
-            right: {
-              title: 'Settings',
-              icon: true,
-              hasDropdown: true,
-              toggles: [
-                { id: 'fastAttack', label: 'Fast Attack', enabled: t('fastAttack') },
-                { id: 'bringMob', label: 'Bring Mob', enabled: t('bringMob') },
-                { id: 'getQuestWhenFarm', label: 'Get Quest When Farm', enabled: t('getQuestWhenFarm') },
-                { id: 'activateRaceV3', label: 'Kích hoạt Race V3', enabled: t('activateRaceV3') },
-                { id: 'autoHaki', label: 'Auto Bật Haki', enabled: t('autoHaki') },
-                { id: 'autoHopServer', label: 'Auto Hop Server', enabled: t('autoHopServer') },
-              ],
-            },
-          };
-        }
-        if (state.activeTab === 'item-farm') {
-          return {
-            left: {
-              title: 'Item Farm',
-              counterLabel: 'Status: Ready',
-              toggles: [
-                { id: 'autoCdk', label: 'Auto Cursed Dual Katana', enabled: t('autoCdk') },
-                { id: 'autoSoulGuitar', label: 'Auto Soul Guitar', enabled: t('autoSoulGuitar') },
-                { id: 'autoTushita', label: 'Auto Tushita', enabled: t('autoTushita') },
-                { id: 'autoYama', label: 'Auto Yama', enabled: t('autoYama') },
-              ],
-            },
-            right: {
-              title: 'Settings',
-              icon: true,
-              hasDropdown: true,
-              toggles: [
-                { id: 'autoSaber', label: 'Auto Saber V2', enabled: t('autoSaber') },
-                { id: 'autoPoleV2', label: 'Auto Pole V2', enabled: t('autoPoleV2') },
-                { id: 'fastAttack', label: 'Fast Attack', enabled: t('fastAttack') },
-                { id: 'bringMob', label: 'Bring Mob', enabled: t('bringMob') },
-              ],
-            },
-          };
-        }
-        if (state.activeTab === 'race-v4') {
-          return {
-            left: {
-              title: 'Race V4 Trial',
-              counterLabel: 'Full Moon: Checking',
-              toggles: [
-                { id: 'autoMirage', label: 'Auto Mirage Island', enabled: t('autoMirage') },
-                { id: 'autoPullLever', label: 'Auto Pull Lever', enabled: t('autoPullLever') },
-                { id: 'autoTrial', label: 'Auto Complete Trial', enabled: t('autoTrial') },
-                { id: 'autoTrainV4', label: 'Auto Train V4', enabled: t('autoTrainV4') },
-              ],
-            },
-            right: {
-              title: 'Settings',
-              icon: true,
-              hasDropdown: false,
-              toggles: [
-                { id: 'killPlayerTrial', label: 'Kill Player In Trial', enabled: t('killPlayerTrial') },
-                { id: 'autoGear', label: 'Auto Buy Gear', enabled: t('autoGear') },
-                { id: 'activateRaceV3', label: 'Kích hoạt Race V3', enabled: t('activateRaceV3') },
-                { id: 'fastAttack', label: 'Fast Attack', enabled: t('fastAttack') },
-              ],
-            },
-          };
-        }
-        if (state.activeTab === 'cua-hang') {
-          return {
-            left: {
-              title: 'Cửa Hàng Trái',
-              counterLabel: 'Fragments: ƒ67,467',
-              toggles: [
-                { id: 'autoBuyBone', label: 'Random Surprise Bone', enabled: t('autoBuyBone') },
-                { id: 'randomFruit', label: 'Random Devil Fruit', enabled: t('randomFruit') },
-                { id: 'autoStoreFruit', label: 'Auto Store Fruit', enabled: t('autoStoreFruit') },
-              ],
-            },
-            right: {
-              title: 'Settings',
-              icon: true,
-              hasDropdown: false,
-              toggles: [
-                { id: 'buyLegendarySword', label: 'Auto Buy Legendary Sword', enabled: t('buyLegendarySword') },
-                { id: 'buyHakiColor', label: 'Auto Buy Haki Color', enabled: t('buyHakiColor') },
-                { id: 'refundStats', label: 'Refund Stats (2,500 ƒ)', enabled: t('refundStats') },
-              ],
-            },
-          };
-        }
-        return {
-          left: {
-            title: 'Sea Events',
-            counterLabel: 'Danger Level: Zone 6',
-            toggles: [
-              { id: 'autoSeaBeast', label: 'Auto Farm Sea Beast', enabled: t('autoSeaBeast') },
-              { id: 'autoTerrorShark', label: 'Auto Terror Shark', enabled: t('autoTerrorShark') },
-              { id: 'autoShipRaid', label: 'Auto Ship Raid', enabled: t('autoShipRaid') },
-              { id: 'autoLeviathan', label: 'Auto Hunt Leviathan', enabled: t('autoLeviathan') },
-            ],
-          },
-          right: {
-            title: 'Settings',
-            icon: true,
-            hasDropdown: false,
-            toggles: [
-              { id: 'flyBoat', label: 'Boat Speed Boost', enabled: t('flyBoat') },
-              { id: 'waterWalk', label: 'Walk On Water', enabled: t('waterWalk') },
-              { id: 'fastAttack', label: 'Fast Attack', enabled: t('fastAttack') },
-            ],
-          },
-        };
-      }
-
-      function renderToggleHtml(item, isLeft) {
-        return `
-          <button
-            type="button"
-            role="switch"
-            aria-checked="${item.enabled}"
-            data-toggle-id="${item.id}"
-            class="toggle-row ${isLeft ? 'left-row' : ''} ${item.enabled ? 'on' : ''}"
-          >
-            <span class="toggle-label">${item.label}</span>
-            <span class="check-circle">${item.enabled ? CHECK_SVG : ''}</span>
-          </button>
-        `;
-      }
-
-      function render() {
-        const scaleWrap = document.getElementById('scaleWrap');
-        scaleWrap.style.display = state.isOpen ? 'flex' : 'none';
-
-        const tabsEl = document.getElementById('hubTabs');
-        tabsEl.innerHTML = TABS.map(
-          (tab) => `
-            <button
-              type="button"
-              role="tab"
-              aria-selected="${state.activeTab === tab.id}"
-              data-tab-id="${tab.id}"
-              class="hub-tab ${state.activeTab === tab.id ? 'active' : ''}"
-            >${tab.label}</button>
-          `
-        ).join('');
-
-        const sections = getSections();
-
-        const leftPanel = document.getElementById('leftPanel');
-        leftPanel.innerHTML = `
-          <h2 class="panel-title">${sections.left.title}</h2>
-          <div class="panel-divider left"></div>
-          ${sections.left.counterLabel ? `<p class="counter-label">${sections.left.counterLabel}</p>` : ''}
-          <div class="rows-stack ${sections.left.counterLabel ? '' : 'top-gap'}">
-            ${sections.left.toggles.map((item) => renderToggleHtml(item, true)).join('')}
-          </div>
-        `;
-
-        const rightPanel = document.getElementById('rightPanel');
-        rightPanel.innerHTML = `
-          <h2 class="panel-title">
-            ${sections.right.icon ? GEAR_SVG : ''}
-            <span>${sections.right.title}</span>
-            ${sections.right.icon ? GEAR_SVG : ''}
-          </h2>
-          <div class="panel-divider right"></div>
-          <div class="rows-stack top-gap">
-            ${
-              sections.right.hasDropdown
-                ? `
-                  <div class="dropdown-row">
-                    <span class="dropdown-label">Select Weapon</span>
-                    <div class="dropdown-wrap">
-                      <button id="weaponBtn" type="button" class="dropdown-btn">${state.selectedWeapon}</button>
-                      ${
-                        state.dropdownOpen
-                          ? `
-                            <ul class="dropdown-menu">
-                              ${WEAPON_OPTIONS.map(
-                                (opt) => `
-                                  <li>
-                                    <button
-                                      type="button"
-                                      data-weapon="${opt}"
-                                      class="dropdown-item ${state.selectedWeapon === opt ? 'selected' : ''}"
-                                    >${opt}</button>
-                                  </li>
-                                `
-                              ).join('')}
-                            </ul>
-                          `
-                          : ''
-                      }
-                    </div>
-                  </div>
-                `
-                : ''
-            }
-            ${sections.right.toggles.map((item) => renderToggleHtml(item, false)).join('')}
-          </div>
-        `;
-
-        tabsEl.querySelectorAll('[data-tab-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTab = btn.getAttribute('data-tab-id');
-            state.dropdownOpen = false;
-            render();
-          });
-        });
-
-        document.querySelectorAll('[data-toggle-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-toggle-id');
-            state.toggles[id] = !state.toggles[id];
-            render();
-          });
-        });
-
-        const weaponBtn = document.getElementById('weaponBtn');
-        if (weaponBtn) {
-          weaponBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            state.dropdownOpen = !state.dropdownOpen;
-            render();
-          });
-        }
-
-        document.querySelectorAll('[data-weapon]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.selectedWeapon = btn.getAttribute('data-weapon');
-            state.dropdownOpen = false;
-            render();
-          });
-        });
-      }
-
-      document.getElementById('headerLogoSlot').innerHTML = LOGO_SVG;
-      document.getElementById('miniToggleBtn').innerHTML = LOGO_SVG.replace('width="58" height="38"', 'width="34" height="24"');
-
-      document.getElementById('miniToggleBtn').addEventListener('click', () => {
-        state.isOpen = !state.isOpen;
-        render();
-      });
-
-      document.addEventListener('click', () => {
-        if (state.dropdownOpen) {
-          state.dropdownOpen = false;
-          render();
-        }
-      });
-
-      // Responsive 1:1 scaling
-      function updateScale() {
-        const scale = Math.max(0.2, Math.min(1, (window.innerWidth - 24) / 950, (window.innerHeight - 24) / 554));
-        const wrap = document.getElementById('scaleWrap');
-        const inner = document.getElementById('scaleInner');
-        wrap.style.width = `${950 * scale}px`;
-        wrap.style.height = `${554 * scale}px`;
-        inner.style.transform = `scale(${scale})`;
-      }
-      window.addEventListener('resize', updateScale);
-      updateScale();
-
-      // Draggable header
-      const hubWindow = document.getElementById('hubWindow');
-      const hubHeader = document.getElementById('hubHeader');
-      let drag = null;
-      let offset = { x: 0, y: 0 };
-
-      hubHeader.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button')) return;
-        drag = { px: e.clientX, py: e.clientY, sx: offset.x, sy: offset.y };
-        hubHeader.setPointerCapture(e.pointerId);
-      });
-      hubHeader.addEventListener('pointermove', (e) => {
-        if (!drag) return;
-        offset = { x: drag.sx + (e.clientX - drag.px), y: drag.sy + (e.clientY - drag.py) };
-        hubWindow.style.transform = `translate3d(${offset.x}px, ${offset.y}px, 0)`;
-      });
-      hubHeader.addEventListener('pointerup', () => { drag = null; });
-      hubHeader.addEventListener('pointercancel', () => { drag = null; });
-
-      render();
-    </script>
-  </body>
-</html>
+--[[
+    Blox Hub GUI (1:1 Replica for Roblox Executors)
+    - Compatible with PC & Mobile Executors (Delta, Codex, Fluxus, Arceus X, etc.)
+    - Includes: Draggable Window, Floating Mini Toggle Icon, Scrollable Tabs,
+      2-Column Panels, Select Weapon Dropdown, Animated Checkmark Toggles & State Hooks
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function getGuiParent()
+	if type(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			return hui
+		end
+	end
+
+	local ok, canUseCore = pcall(function()
+		local probe = Instance.new("Folder")
+		probe.Parent = CoreGui
+		probe:Destroy()
+		return true
+	end)
+	if ok and canUseCore then
+		return CoreGui
+	end
+
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local PARENT_CONTAINER = getGuiParent()
+local GUI_NAME = "BloxHubGui1to1"
+
+-- Clean up previous instance on re-execute
+local existing = PARENT_CONTAINER:FindFirstChild(GUI_NAME)
+if existing then
+	existing:Destroy()
+end
+
+-- Palette matching 1:1 reference
+local COLORS = {
+	WindowBg = Color3.fromRGB(22, 22, 22),       -- #161616
+	PanelBg = Color3.fromRGB(18, 18, 18),        -- #121212
+	PanelBorder = Color3.fromRGB(26, 26, 26),    -- #1A1A1A
+	TabStripBg = Color3.fromRGB(35, 35, 35),     -- #232323
+	TabActive = Color3.fromRGB(128, 128, 128),   -- #808080
+	TabInactive = Color3.fromRGB(78, 78, 78),    -- #4E4E4E
+	TabHover = Color3.fromRGB(91, 91, 91),       -- #5B5B5B
+	RowBg = Color3.fromRGB(31, 31, 31),          -- #1F1F1F
+	RowHover = Color3.fromRGB(38, 38, 38),       -- #262626
+	Divider = Color3.fromRGB(36, 36, 36),        -- #242424
+	DropdownBorder = Color3.fromRGB(53, 53, 53), -- #353535
+	DropdownBg = Color3.fromRGB(29, 29, 29),     -- #1D1D1D
+	GoldBorder = Color3.fromRGB(189, 168, 40),   -- #BDA828
+	LogoGold = Color3.fromRGB(245, 218, 22),     -- #F5DA16
+	LogoSheen = Color3.fromRGB(255, 245, 175),   -- #FFF5AF
+	BlueActive = Color3.fromRGB(54, 136, 232),   -- #3688E8
+	GrayOff = Color3.fromRGB(57, 57, 57),        -- #393939
+	TextWhite = Color3.fromRGB(255, 255, 255),
+	TextBright = Color3.fromRGB(228, 228, 228),
+	TextTitle = Color3.fromRGB(214, 214, 214),
+	TextMuted = Color3.fromRGB(136, 136, 136),
+	TextTab = Color3.fromRGB(216, 216, 216),
+	CheckDark = Color3.fromRGB(22, 22, 22),
+}
+
+-- Shared Hub State
+local HubState = {
+	ActiveTab = "main",
+	IsOpen = true,
+	CakePrinceKills = 16,
+	SelectedWeapon = "Cận chiến",
+	Toggles = {
+		autoFarmCakePrince = false,
+		autoCakePrince = false,
+		fastAttack = true,
+		bringMob = true,
+		getQuestWhenFarm = true,
+		activateRaceV3 = false,
+		autoHaki = false,
+		autoHopServer = false,
+		autoCdk = false,
+		autoSoulGuitar = false,
+		autoTushita = false,
+		autoYama = false,
+		autoSaber = true,
+		autoPoleV2 = false,
+		autoMirage = false,
+		autoPullLever = false,
+		autoTrial = false,
+		autoTrainV4 = false,
+		killPlayerTrial = false,
+		autoGear = true,
+		autoBuyBone = false,
+		randomFruit = false,
+		autoStoreFruit = true,
+		buyLegendarySword = false,
+		buyHakiColor = false,
+		refundStats = false,
+		autoSeaBeast = false,
+		autoTerrorShark = false,
+		autoShipRaid = false,
+		autoLeviathan = false,
+		flyBoat = false,
+		waterWalk = true,
+	},
+	Callbacks = {},
+}
+
+local TABS = {
+	{ id = "main", label = "Main" },
+	{ id = "item-farm", label = "Item Farm" },
+	{ id = "race-v4", label = "Race V4" },
+	{ id = "cua-hang", label = "Cửa Hàng" },
+	{ id = "sea-events", label = "Sea Events" },
+}
+
+local WEAPON_OPTIONS = { "Cận chiến", "Kiếm", "Trái Ác Quỷ", "Súng" }
+
+local function getTabData(tabId)
+	if tabId == "main" then
+		return {
+			left = {
+				title = "Farm Cake Prince",
+				counter = "Kill Cake Prince: " .. tostring(HubState.CakePrinceKills),
+				toggles = {
+					{ id = "autoFarmCakePrince", label = "Auto Farm Cake Prince" },
+					{ id = "autoCakePrince", label = "Auto Cake Prince" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = true,
+				toggles = {
+					{ id = "fastAttack", label = "Fast Attack" },
+					{ id = "bringMob", label = "Bring Mob" },
+					{ id = "getQuestWhenFarm", label = "Get Quest When Farm" },
+					{ id = "activateRaceV3", label = "Kích hoạt Race V3" },
+					{ id = "autoHaki", label = "Auto Bật Haki" },
+					{ id = "autoHopServer", label = "Auto Hop Server" },
+				},
+			},
+		}
+	elseif tabId == "item-farm" then
+		return {
+			left = {
+				title = "Item Farm",
+				counter = "Status: Ready",
+				toggles = {
+					{ id = "autoCdk", label = "Auto Cursed Dual Katana" },
+					{ id = "autoSoulGuitar", label = "Auto Soul Guitar" },
+					{ id = "autoTushita", label = "Auto Tushita" },
+					{ id = "autoYama", label = "Auto Yama" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = true,
+				toggles = {
+					{ id = "autoSaber", label = "Auto Saber V2" },
+					{ id = "autoPoleV2", label = "Auto Pole V2" },
+					{ id = "fastAttack", label = "Fast Attack" },
+					{ id = "bringMob", label = "Bring Mob" },
+				},
+			},
+		}
+	elseif tabId == "race-v4" then
+		return {
+			left = {
+				title = "Race V4 Trial",
+				counter = "Full Moon: Checking",
+				toggles = {
+					{ id = "autoMirage", label = "Auto Mirage Island" },
+					{ id = "autoPullLever", label = "Auto Pull Lever" },
+					{ id = "autoTrial", label = "Auto Complete Trial" },
+					{ id = "autoTrainV4", label = "Auto Train V4" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "killPlayerTrial", label = "Kill Player In Trial" },
+					{ id = "autoGear", label = "Auto Buy Gear" },
+					{ id = "activateRaceV3", label = "Kích hoạt Race V3" },
+					{ id = "fastAttack", label = "Fast Attack" },
+				},
+			},
+		}
+	elseif tabId == "cua-hang" then
+		return {
+			left = {
+				title = "Cửa Hàng Trái",
+				counter = "Fragments: ƒ67,467",
+				toggles = {
+					{ id = "autoBuyBone", label = "Random Surprise Bone" },
+					{ id = "randomFruit", label = "Random Devil Fruit" },
+					{ id = "autoStoreFruit", label = "Auto Store Fruit" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "buyLegendarySword", label = "Auto Buy Legendary Sword" },
+					{ id = "buyHakiColor", label = "Auto Buy Haki Color" },
+					{ id = "refundStats", label = "Refund Stats (2,500 ƒ)" },
+				},
+			},
+		}
+	else
+		return {
+			left = {
+				title = "Sea Events",
+				counter = "Danger Level: Zone 6",
+				toggles = {
+					{ id = "autoSeaBeast", label = "Auto Farm Sea Beast" },
+					{ id = "autoTerrorShark", label = "Auto Terror Shark" },
+					{ id = "autoShipRaid", label = "Auto Ship Raid" },
+					{ id = "autoLeviathan", label = "Auto Hunt Leviathan" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "flyBoat", label = "Boat Speed Boost" },
+					{ id = "waterWalk", label = "Walk On Water" },
+					{ id = "fastAttack", label = "Fast Attack" },
+				},
+			},
+		}
+	end
+end
+
+-- Helper utilities
+local function round(n)
+	return math.floor(n + 0.5)
+end
+
+local function addCorner(parent, radiusPx)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radiusPx)
+	corner.Parent = parent
+	return corner
+end
+
+local function addStroke(parent, color, thickness)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = thickness or 1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = parent
+	return stroke
+end
+
+local function tween(instance, props, duration)
+	local t = TweenService:Create(
+		instance,
+		TweenInfo.new(duration or 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		props
+	)
+	t:Play()
+	return t
+end
+
+-- Procedural stylized yellow emblem (works offline without rbxassetid)
+local function buildHubLogo(parent, scaleFactor)
+	local s = scaleFactor or 1
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.fromOffset(round(58 * s), round(38 * s))
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
+
+	-- Left stylized letter
+	local leftGlyph = Instance.new("TextLabel")
+	leftGlyph.Size = UDim2.fromOffset(round(30 * s), round(38 * s))
+	leftGlyph.Position = UDim2.fromOffset(round(2 * s), round(-1 * s))
+	leftGlyph.BackgroundTransparency = 1
+	leftGlyph.Text = "n"
+	leftGlyph.Font = Enum.Font.GothamBlack
+	leftGlyph.TextSize = round(35 * s)
+	leftGlyph.TextColor3 = COLORS.LogoGold
+	leftGlyph.Rotation = -10
+	leftGlyph.Parent = holder
+
+	-- Right stylized Z
+	local rightGlyph = Instance.new("TextLabel")
+	rightGlyph.Size = UDim2.fromOffset(round(34 * s), round(38 * s))
+	rightGlyph.Position = UDim2.fromOffset(round(24 * s), 0)
+	rightGlyph.BackgroundTransparency = 1
+	rightGlyph.Text = "Z"
+	rightGlyph.Font = Enum.Font.GothamBlack
+	rightGlyph.TextSize = round(34 * s)
+	rightGlyph.TextColor3 = COLORS.LogoGold
+	rightGlyph.Rotation = -8
+	rightGlyph.Parent = holder
+
+	-- Subtle bright highlight line
+	local sheen = Instance.new("Frame")
+	sheen.Size = UDim2.fromOffset(round(20 * s), math.max(1, round(2 * s)))
+	sheen.Position = UDim2.fromOffset(round(31 * s), round(7 * s))
+	sheen.BackgroundColor3 = COLORS.LogoSheen
+	sheen.BackgroundTransparency = 0.25
+	sheen.BorderSizePixel = 0
+	sheen.Rotation = -8
+	sheen.Parent = holder
+	addCorner(sheen, 2)
+
+	return holder
+end
+
+-- Create Root ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = GUI_NAME
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.Parent = PARENT_CONTAINER
+
+local connections = {}
+local function track(conn)
+	table.insert(connections, conn)
+	return conn
+end
+
+-- Floating Mini Toggle Button (top-left outside window)
+local MiniToggleBtn = Instance.new("TextButton")
+MiniToggleBtn.Name = "MiniToggle"
+MiniToggleBtn.Size = UDim2.fromOffset(48, 48)
+MiniToggleBtn.Position = UDim2.fromOffset(24, 96)
+MiniToggleBtn.BackgroundColor3 = COLORS.WindowBg
+MiniToggleBtn.Text = ""
+MiniToggleBtn.AutoButtonColor = false
+MiniToggleBtn.Parent = ScreenGui
+addCorner(MiniToggleBtn, 8)
+local miniStroke = addStroke(MiniToggleBtn, Color3.fromRGB(44, 44, 44), 1)
+
+local miniLogo = buildHubLogo(MiniToggleBtn, 0.58)
+miniLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+miniLogo.Position = UDim2.fromScale(0.5, 0.5)
+
+-- Main 1:1 Window (950 x 554)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "HubWindow"
+MainFrame.Size = UDim2.fromOffset(950, 554)
+MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.BackgroundColor3 = COLORS.WindowBg
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+addCorner(MainFrame, 12)
+addStroke(MainFrame, COLORS.GoldBorder, 1.5)
+
+-- Responsive 1:1 UIScale so both PC & Mobile keep exact proportions
+local MainScale = Instance.new("UIScale")
+MainScale.Parent = MainFrame
+
+local function updateResponsiveScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	if vp.X <= 2 or vp.Y <= 2 then
+		vp = Vector2.new(1280, 720)
+	end
+	local s = math.min(1, (vp.X - 36) / 950, (vp.Y - 36) / 554)
+	MainScale.Scale = math.max(0.35, math.min(1, s))
+end
+
+local camSizeConn = nil
+local function bindCameraResize()
+	if camSizeConn and camSizeConn.Connected then
+		camSizeConn:Disconnect()
+		camSizeConn = nil
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		camSizeConn = track(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale))
+	end
+	updateResponsiveScale()
+end
+
+bindCameraResize()
+track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCameraResize))
+
+-- Header Bar (110px)
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 110)
+Header.BackgroundColor3 = COLORS.WindowBg
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+
+local LogoSlot = Instance.new("Frame")
+LogoSlot.Size = UDim2.fromOffset(154, 110)
+LogoSlot.BackgroundTransparency = 1
+LogoSlot.Parent = Header
+
+local headerLogo = buildHubLogo(LogoSlot, 1)
+headerLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+headerLogo.Position = UDim2.new(0.5, -4, 0.5, 0)
+
+-- Top Tab Bar Strip (#232323) extending to right edge
+local TabStripContainer = Instance.new("Frame")
+TabStripContainer.Size = UDim2.new(1, -154, 0, 64)
+TabStripContainer.Position = UDim2.fromOffset(154, 23)
+TabStripContainer.BackgroundTransparency = 1
+TabStripContainer.ClipsDescendants = true
+TabStripContainer.Parent = Header
+
+local TabStripBg = Instance.new("Frame")
+TabStripBg.Size = UDim2.fromScale(1, 1)
+TabStripBg.BackgroundColor3 = COLORS.TabStripBg
+TabStripBg.BorderSizePixel = 0
+TabStripBg.ZIndex = 1
+TabStripBg.Parent = TabStripContainer
+addCorner(TabStripBg, 8)
+
+-- Square-off right edge of TabStripContainer flush against window border
+local TabStripRightFill = Instance.new("Frame")
+TabStripRightFill.Size = UDim2.fromOffset(12, 64)
+TabStripRightFill.Position = UDim2.new(1, -12, 0, 0)
+TabStripRightFill.BackgroundColor3 = COLORS.TabStripBg
+TabStripRightFill.BorderSizePixel = 0
+TabStripRightFill.ZIndex = 1
+TabStripRightFill.Parent = TabStripContainer
+
+local TabScroll = Instance.new("ScrollingFrame")
+TabScroll.Size = UDim2.fromScale(1, 1)
+TabScroll.BackgroundTransparency = 1
+TabScroll.BorderSizePixel = 0
+TabScroll.ScrollBarThickness = 0
+TabScroll.ScrollingDirection = Enum.ScrollingDirection.X
+TabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabScroll.ZIndex = 2
+TabScroll.Parent = TabStripContainer
+
+local tabPadding = Instance.new("UIPadding")
+tabPadding.PaddingLeft = UDim.new(0, 14)
+tabPadding.PaddingRight = UDim.new(0, 14)
+tabPadding.Parent = TabScroll
+
+local tabList = Instance.new("UIListLayout")
+tabList.FillDirection = Enum.FillDirection.Horizontal
+tabList.VerticalAlignment = Enum.VerticalAlignment.Center
+tabList.SortOrder = Enum.SortOrder.LayoutOrder
+tabList.Padding = UDim.new(0, 26)
+tabList.Parent = TabScroll
+
+local function syncTabCanvas()
+	TabScroll.CanvasSize = UDim2.fromOffset(tabList.AbsoluteContentSize.X + 28, 0)
+end
+track(tabList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncTabCanvas))
+
+-- Two-Column Body Area
+local BodyFrame = Instance.new("Frame")
+BodyFrame.Name = "Body"
+BodyFrame.Position = UDim2.fromOffset(13, 110)
+BodyFrame.Size = UDim2.new(1, -26, 1, -120)
+BodyFrame.BackgroundTransparency = 1
+BodyFrame.Parent = MainFrame
+
+local function createColumnPanel(name, position, size)
+	local panel = Instance.new("ScrollingFrame")
+	panel.Name = name
+	panel.Position = position
+	panel.Size = size
+	panel.BackgroundColor3 = COLORS.PanelBg
+	panel.BorderSizePixel = 0
+	panel.ScrollBarThickness = 3
+	panel.ScrollBarImageColor3 = Color3.fromRGB(48, 48, 48)
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.CanvasSize = UDim2.new(0, 0, 0, 0)
+	panel.Parent = BodyFrame
+	addCorner(panel, 8)
+	addStroke(panel, COLORS.PanelBorder, 1)
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 24)
+	pad.PaddingRight = UDim.new(0, 24)
+	pad.PaddingTop = UDim.new(0, 36)
+	pad.PaddingBottom = UDim.new(0, 14)
+	pad.Parent = panel
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 0)
+	layout.Parent = panel
+
+	track(layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 50)
+	end))
+
+	return panel
+end
+
+local LeftPanel = createColumnPanel("LeftPanel", UDim2.fromScale(0, 0), UDim2.new(0.5, -6, 1, 0))
+local RightPanel = createColumnPanel("RightPanel", UDim2.new(0.5, 6, 0, 0), UDim2.new(0.5, -6, 1, 0))
+
+-- Click-outside backdrop for dropdown
+local DropdownBackdrop = Instance.new("TextButton")
+DropdownBackdrop.Name = "DropdownBackdrop"
+DropdownBackdrop.Size = UDim2.fromScale(1, 1)
+DropdownBackdrop.BackgroundTransparency = 1
+DropdownBackdrop.Text = ""
+DropdownBackdrop.Visible = false
+DropdownBackdrop.ZIndex = 49
+DropdownBackdrop.Parent = MainFrame
+
+-- Dropdown Popover Overlay (rendered at MainFrame level so ScrollingFrame never clips it)
+local DropdownOverlay = Instance.new("Frame")
+DropdownOverlay.Name = "DropdownOverlay"
+DropdownOverlay.Size = UDim2.fromOffset(224, #WEAPON_OPTIONS * 34 + 8)
+DropdownOverlay.BackgroundColor3 = COLORS.DropdownBg
+DropdownOverlay.Visible = false
+DropdownOverlay.ZIndex = 50
+DropdownOverlay.Parent = MainFrame
+addCorner(DropdownOverlay, 6)
+addStroke(DropdownOverlay, Color3.fromRGB(58, 58, 58), 1)
+
+local ddPad = Instance.new("UIPadding")
+ddPad.PaddingTop = UDim.new(0, 4)
+ddPad.PaddingBottom = UDim.new(0, 4)
+ddPad.Parent = DropdownOverlay
+
+local ddLayout = Instance.new("UIListLayout")
+ddLayout.FillDirection = Enum.FillDirection.Vertical
+ddLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ddLayout.Parent = DropdownOverlay
+
+local dropdownOpen = false
+local activeWeaponLabel = nil
+local activeCounterLabel = nil
+local weaponOptionButtons = {}
+
+local function setDropdownOpen(isOpen)
+	dropdownOpen = isOpen
+	DropdownOverlay.Visible = isOpen
+	DropdownBackdrop.Visible = isOpen
+end
+
+track(DropdownBackdrop.MouseButton1Click:Connect(function()
+	setDropdownOpen(false)
+end))
+
+track(RightPanel:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	if dropdownOpen then
+		setDropdownOpen(false)
+	end
+end))
+
+local function refreshDropdownHighlight()
+	for opt, btn in pairs(weaponOptionButtons) do
+		local selected = (opt == HubState.SelectedWeapon)
+		btn.BackgroundColor3 = selected and Color3.fromRGB(44, 44, 44) or COLORS.DropdownBg
+		btn.TextColor3 = selected and COLORS.TextWhite or Color3.fromRGB(181, 181, 181)
+	end
+	if activeWeaponLabel then
+		activeWeaponLabel.Text = HubState.SelectedWeapon
+	end
+end
+
+for idx, opt in ipairs(WEAPON_OPTIONS) do
+	local itemBtn = Instance.new("TextButton")
+	itemBtn.LayoutOrder = idx
+	itemBtn.Size = UDim2.new(1, 0, 0, 34)
+	itemBtn.BackgroundColor3 = COLORS.DropdownBg
+	itemBtn.BorderSizePixel = 0
+	itemBtn.AutoButtonColor = false
+	itemBtn.Text = "   " .. opt
+	itemBtn.TextXAlignment = Enum.TextXAlignment.Left
+	itemBtn.Font = Enum.Font.GothamSemibold
+	itemBtn.TextSize = 15
+	itemBtn.TextColor3 = Color3.fromRGB(181, 181, 181)
+	itemBtn.ZIndex = 51
+	itemBtn.Parent = DropdownOverlay
+
+	track(itemBtn.MouseEnter:Connect(function()
+		if HubState.SelectedWeapon ~= opt then
+			itemBtn.BackgroundColor3 = COLORS.RowHover
+			itemBtn.TextColor3 = COLORS.TextWhite
+		end
+	end))
+	track(itemBtn.MouseLeave:Connect(function()
+		refreshDropdownHighlight()
+	end))
+	track(itemBtn.MouseButton1Click:Connect(function()
+		HubState.SelectedWeapon = opt
+		setDropdownOpen(false)
+		refreshDropdownHighlight()
+		if HubState.Callbacks.OnWeaponChange then
+			pcall(HubState.Callbacks.OnWeaponChange, opt)
+		end
+	end))
+
+	weaponOptionButtons[opt] = itemBtn
+end
+
+-- Build Panel Helpers
+local function clearPanelChildren(panel)
+	for _, child in ipairs(panel:GetChildren()) do
+		if not child:IsA("UIPadding") and not child:IsA("UIListLayout") then
+			child:Destroy()
+		end
+	end
+end
+
+local function addSpacer(parent, heightPx, order)
+	local sp = Instance.new("Frame")
+	sp.LayoutOrder = order
+	sp.Size = UDim2.new(1, 0, 0, heightPx)
+	sp.BackgroundTransparency = 1
+	sp.Parent = parent
+	return sp
+end
+
+local function createToggleRow(parent, item, isLeft, order)
+	local enabled = HubState.Toggles[item.id] == true
+	local rowHeight = isLeft and 60 or 59
+
+	local row = Instance.new("TextButton")
+	row.Name = "Toggle_" .. item.id
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, rowHeight)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Text = ""
+	row.AutoButtonColor = false
+	row.Parent = parent
+	addCorner(row, 6)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -68, 1, 0)
+	lbl.Position = UDim2.fromOffset(15, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = item.label
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 15
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.TextColor3 = enabled and COLORS.TextBright or COLORS.TextMuted
+	lbl.Parent = row
+
+	local circle = Instance.new("Frame")
+	circle.Size = UDim2.fromOffset(38, 38)
+	circle.Position = UDim2.new(1, -53, 0.5, 0)
+	circle.AnchorPoint = Vector2.new(0, 0.5)
+	circle.BackgroundColor3 = enabled and COLORS.BlueActive or COLORS.GrayOff
+	circle.BorderSizePixel = 0
+	circle.Parent = row
+	addCorner(circle, 19)
+
+	-- Crisp dark checkmark drawn with 2 rotated bars (#161616)
+	local checkHolder = Instance.new("Frame")
+	checkHolder.Size = UDim2.fromOffset(22, 22)
+	checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+	checkHolder.Position = UDim2.fromScale(0.5, 0.5)
+	checkHolder.BackgroundTransparency = 1
+	checkHolder.Visible = enabled
+	checkHolder.Parent = circle
+
+	local shortLeg = Instance.new("Frame")
+	shortLeg.Size = UDim2.fromOffset(7, 3)
+	shortLeg.Position = UDim2.fromOffset(3, 12)
+	shortLeg.BackgroundColor3 = COLORS.CheckDark
+	shortLeg.BorderSizePixel = 0
+	shortLeg.Rotation = 45
+	shortLeg.Parent = checkHolder
+	addCorner(shortLeg, 2)
+
+	local longLeg = Instance.new("Frame")
+	longLeg.Size = UDim2.fromOffset(13, 3)
+	longLeg.Position = UDim2.fromOffset(7, 10)
+	longLeg.BackgroundColor3 = COLORS.CheckDark
+	longLeg.BorderSizePixel = 0
+	longLeg.Rotation = -45
+	longLeg.Parent = checkHolder
+	addCorner(longLeg, 2)
+
+	track(row.MouseEnter:Connect(function()
+		tween(row, { BackgroundColor3 = COLORS.RowHover }, 0.12)
+	end))
+	track(row.MouseLeave:Connect(function()
+		tween(row, { BackgroundColor3 = COLORS.RowBg }, 0.12)
+	end))
+
+	track(row.MouseButton1Click:Connect(function()
+		setDropdownOpen(false)
+
+		local nextState = not (HubState.Toggles[item.id] == true)
+		HubState.Toggles[item.id] = nextState
+		checkHolder.Visible = nextState
+
+		tween(circle, { BackgroundColor3 = nextState and COLORS.BlueActive or COLORS.GrayOff }, 0.14)
+		tween(lbl, { TextColor3 = nextState and COLORS.TextBright or COLORS.TextMuted }, 0.14)
+
+		if HubState.Callbacks[item.id] then
+			pcall(HubState.Callbacks[item.id], nextState)
+		end
+		if HubState.Callbacks.OnToggle then
+			pcall(HubState.Callbacks.OnToggle, item.id, nextState)
+		end
+	end))
+end
+
+local function createWeaponDropdownRow(parent, order)
+	local row = Instance.new("Frame")
+	row.Name = "SelectWeaponRow"
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, 59)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parent
+	addCorner(row, 6)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -250, 1, 0)
+	lbl.Position = UDim2.fromOffset(15, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "Select Weapon"
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 15
+	lbl.TextColor3 = COLORS.TextMuted
+	lbl.Parent = row
+
+	local ddBtn = Instance.new("TextButton")
+	ddBtn.Size = UDim2.fromOffset(224, 41)
+	ddBtn.Position = UDim2.new(1, -238, 0.5, 0)
+	ddBtn.AnchorPoint = Vector2.new(0, 0.5)
+	ddBtn.BackgroundColor3 = COLORS.RowBg
+	ddBtn.BorderSizePixel = 0
+	ddBtn.Text = ""
+	ddBtn.AutoButtonColor = false
+	ddBtn.Parent = row
+	addCorner(ddBtn, 6)
+	local ddStroke = addStroke(ddBtn, COLORS.DropdownBorder, 1)
+
+	local valLabel = Instance.new("TextLabel")
+	valLabel.Size = UDim2.new(1, -28, 1, 0)
+	valLabel.Position = UDim2.fromOffset(14, 0)
+	valLabel.BackgroundTransparency = 1
+	valLabel.Text = HubState.SelectedWeapon
+	valLabel.TextXAlignment = Enum.TextXAlignment.Left
+	valLabel.Font = Enum.Font.GothamSemibold
+	valLabel.TextSize = 15
+	valLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+	valLabel.Parent = ddBtn
+	activeWeaponLabel = valLabel
+
+	track(ddBtn.MouseEnter:Connect(function()
+		ddStroke.Color = Color3.fromRGB(78, 78, 78)
+	end))
+	track(ddBtn.MouseLeave:Connect(function()
+		ddStroke.Color = COLORS.DropdownBorder
+	end))
+
+	track(ddBtn.MouseButton1Click:Connect(function()
+		local nextOpen = not dropdownOpen
+		if nextOpen then
+			local scale = MainScale.Scale > 0 and MainScale.Scale or 1
+			local absPos = ddBtn.AbsolutePosition
+			local mainPos = MainFrame.AbsolutePosition
+			local relX = (absPos.X - mainPos.X) / scale
+			local relY = (absPos.Y - mainPos.Y) / scale
+			DropdownOverlay.Position = UDim2.fromOffset(round(relX), round(relY + 46))
+			refreshDropdownHighlight()
+		end
+		setDropdownOpen(nextOpen)
+	end))
+end
+
+local tabButtons = {}
+
+local function renderActiveTab()
+	setDropdownOpen(false)
+	activeWeaponLabel = nil
+	activeCounterLabel = nil
+
+	for _, tabInfo in ipairs(TABS) do
+		local btn = tabButtons[tabInfo.id]
+		if btn then
+			local isActive = (tabInfo.id == HubState.ActiveTab)
+			tween(btn, {
+				BackgroundColor3 = isActive and COLORS.TabActive or COLORS.TabInactive,
+				TextColor3 = isActive and COLORS.TextWhite or COLORS.TextTab,
+			}, 0.14)
+		end
+	end
+
+	local data = getTabData(HubState.ActiveTab)
+
+	-- Render Left Column
+	clearPanelChildren(LeftPanel)
+	local leftTitle = Instance.new("TextLabel")
+	leftTitle.LayoutOrder = 1
+	leftTitle.Size = UDim2.new(1, 0, 0, 18)
+	leftTitle.BackgroundTransparency = 1
+	leftTitle.Text = data.left.title
+	leftTitle.Font = Enum.Font.GothamSemibold
+	leftTitle.TextSize = 15
+	leftTitle.TextColor3 = COLORS.TextTitle
+	leftTitle.Parent = LeftPanel
+
+	addSpacer(LeftPanel, 17, 2)
+
+	local leftDivider = Instance.new("Frame")
+	leftDivider.LayoutOrder = 3
+	leftDivider.Size = UDim2.new(1, 0, 0, 1)
+	leftDivider.BackgroundColor3 = COLORS.Divider
+	leftDivider.BorderSizePixel = 0
+	leftDivider.Parent = LeftPanel
+
+	local order = 4
+	if data.left.counter then
+		addSpacer(LeftPanel, 43, order)
+		order = order + 1
+
+		local counterLbl = Instance.new("TextLabel")
+		counterLbl.LayoutOrder = order
+		counterLbl.Size = UDim2.new(1, 0, 0, 18)
+		counterLbl.BackgroundTransparency = 1
+		counterLbl.Text = data.left.counter
+		counterLbl.Font = Enum.Font.GothamSemibold
+		counterLbl.TextSize = 16
+		counterLbl.TextColor3 = COLORS.TextBright
+		counterLbl.Parent = LeftPanel
+		activeCounterLabel = (HubState.ActiveTab == "main") and counterLbl or nil
+		order = order + 1
+
+		addSpacer(LeftPanel, 63, order)
+		order = order + 1
+	else
+		addSpacer(LeftPanel, 18, order)
+		order = order + 1
+	end
+
+	for idx, item in ipairs(data.left.toggles) do
+		createToggleRow(LeftPanel, item, true, order)
+		order = order + 1
+		if idx < #data.left.toggles then
+			addSpacer(LeftPanel, 7, order)
+			order = order + 1
+		end
+	end
+
+	-- Render Right Column
+	clearPanelChildren(RightPanel)
+	local rightTitle = Instance.new("TextLabel")
+	rightTitle.LayoutOrder = 1
+	rightTitle.Size = UDim2.new(1, 0, 0, 18)
+	rightTitle.BackgroundTransparency = 1
+	rightTitle.Text = data.right.hasGear and ("⚙  " .. data.right.title .. "  ⚙") or data.right.title
+	rightTitle.Font = Enum.Font.GothamSemibold
+	rightTitle.TextSize = 15
+	rightTitle.TextColor3 = COLORS.TextTitle
+	rightTitle.Parent = RightPanel
+
+	addSpacer(RightPanel, 14, 2)
+
+	local rightDivider = Instance.new("Frame")
+	rightDivider.LayoutOrder = 3
+	rightDivider.Size = UDim2.new(1, 0, 0, 1)
+	rightDivider.BackgroundColor3 = COLORS.Divider
+	rightDivider.BorderSizePixel = 0
+	rightDivider.Parent = RightPanel
+
+	addSpacer(RightPanel, 19, 4)
+
+	local rOrder = 5
+	if data.right.hasDropdown then
+		createWeaponDropdownRow(RightPanel, rOrder)
+		rOrder = rOrder + 1
+		if #data.right.toggles > 0 then
+			addSpacer(RightPanel, 7, rOrder)
+			rOrder = rOrder + 1
+		end
+	end
+
+	for idx, item in ipairs(data.right.toggles) do
+		createToggleRow(RightPanel, item, false, rOrder)
+		rOrder = rOrder + 1
+		if idx < #data.right.toggles then
+			addSpacer(RightPanel, 7, rOrder)
+			rOrder = rOrder + 1
+		end
+	end
+end
+
+-- Build Tab Buttons
+for idx, tabInfo in ipairs(TABS) do
+	local isActive = (tabInfo.id == HubState.ActiveTab)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Tab_" .. tabInfo.id
+	btn.LayoutOrder = idx
+	btn.Size = UDim2.fromOffset(194, 38)
+	btn.BackgroundColor3 = isActive and COLORS.TabActive or COLORS.TabInactive
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
+	btn.Text = tabInfo.label
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 15
+	btn.TextColor3 = isActive and COLORS.TextWhite or COLORS.TextTab
+	btn.ZIndex = 3
+	btn.Parent = TabScroll
+	addCorner(btn, 6)
+
+	track(btn.MouseEnter:Connect(function()
+		if HubState.ActiveTab ~= tabInfo.id then
+			tween(btn, { BackgroundColor3 = COLORS.TabHover, TextColor3 = COLORS.TextWhite }, 0.12)
+		end
+	end))
+	track(btn.MouseLeave:Connect(function()
+		if HubState.ActiveTab ~= tabInfo.id then
+			tween(btn, { BackgroundColor3 = COLORS.TabInactive, TextColor3 = COLORS.TextTab }, 0.12)
+		end
+	end))
+	track(btn.MouseButton1Click:Connect(function()
+		HubState.ActiveTab = tabInfo.id
+		renderActiveTab()
+	end))
+
+	tabButtons[tabInfo.id] = btn
+end
+
+-- Draggable Helper (supports Mouse & Touch for PC and Mobile executors)
+local function makeDraggable(dragHandle, targetFrame, onClickOnly)
+	local dragging = false
+	local moved = false
+	local dragInput = nil
+	local startPos = nil
+	local startFramePos = nil
+
+	track(dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragInput = input
+			startPos = input.Position
+			startFramePos = targetFrame.Position
+		end
+	end))
+
+	track(UserInputService.InputChanged:Connect(function(input)
+		if not dragging then
+			return
+		end
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseMovement then
+			local delta = input.Position - startPos
+			if delta.Magnitude > 4 then
+				moved = true
+			end
+			targetFrame.Position = UDim2.new(
+				startFramePos.X.Scale,
+				startFramePos.X.Offset + delta.X,
+				startFramePos.Y.Scale,
+				startFramePos.Y.Offset + delta.Y
+			)
+		end
+	end))
+
+	track(UserInputService.InputEnded:Connect(function(input)
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging then
+				dragging = false
+				dragInput = nil
+				if not moved and onClickOnly then
+					onClickOnly()
+				end
+			end
+		end
+	end))
+end
+
+-- Drag window via Header
+makeDraggable(Header, MainFrame)
+
+-- Drag & Click Mini Toggle Button
+makeDraggable(MiniToggleBtn, MiniToggleBtn, function()
+	HubState.IsOpen = not HubState.IsOpen
+	MainFrame.Visible = HubState.IsOpen
+	if not HubState.IsOpen then
+		setDropdownOpen(false)
+	end
+end)
+
+track(MiniToggleBtn.MouseEnter:Connect(function()
+	miniStroke.Color = COLORS.GoldBorder
+end))
+track(MiniToggleBtn.MouseLeave:Connect(function()
+	miniStroke.Color = Color3.fromRGB(44, 44, 44)
+end))
+
+-- Cleanup connections if ScreenGui is destroyed
+track(ScreenGui.Destroying:Connect(function()
+	for _, conn in ipairs(connections) do
+		if conn.Connected then
+			conn:Disconnect()
+		end
+	end
+end))
+
+-- Public helper methods
+function HubState.SetKillCount(count)
+	HubState.CakePrinceKills = tonumber(count) or HubState.CakePrinceKills
+	if activeCounterLabel and HubState.ActiveTab == "main" then
+		activeCounterLabel.Text = "Kill Cake Prince: " .. tostring(HubState.CakePrinceKills)
+	end
+end
+
+function HubState.Destroy()
+	ScreenGui:Destroy()
+end
+
+-- Initial render & canvas sync
+syncTabCanvas()
+renderActiveTab()
+
+-- Expose global state & callback table so you can bind your functions easily
+local env = (type(getgenv) == "function" and getgenv()) or _G
+env.BloxHub = HubState
