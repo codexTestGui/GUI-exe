@@ -1,0 +1,1121 @@
+--[[
+    Blox Hub GUI (1:1 Replica for Roblox Executors)
+    - Compatible with PC & Mobile Executors (Delta, Codex, Fluxus, Arceus X, etc.)
+    - Includes: Draggable Window, Floating Mini Toggle Icon, Scrollable Tabs,
+      2-Column Panels, Select Weapon Dropdown, Animated Checkmark Toggles & State Hooks
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function getGuiParent()
+	if type(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			return hui
+		end
+	end
+
+	local ok, canUseCore = pcall(function()
+		local probe = Instance.new("Folder")
+		probe.Parent = CoreGui
+		probe:Destroy()
+		return true
+	end)
+	if ok and canUseCore then
+		return CoreGui
+	end
+
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local PARENT_CONTAINER = getGuiParent()
+local GUI_NAME = "BloxHubGui1to1"
+
+-- Clean up previous instance on re-execute
+local existing = PARENT_CONTAINER:FindFirstChild(GUI_NAME)
+if existing then
+	existing:Destroy()
+end
+
+-- Palette matching 1:1 reference
+local COLORS = {
+	WindowBg = Color3.fromRGB(22, 22, 22),       -- #161616
+	PanelBg = Color3.fromRGB(18, 18, 18),        -- #121212
+	PanelBorder = Color3.fromRGB(26, 26, 26),    -- #1A1A1A
+	TabStripBg = Color3.fromRGB(35, 35, 35),     -- #232323
+	TabActive = Color3.fromRGB(128, 128, 128),   -- #808080
+	TabInactive = Color3.fromRGB(78, 78, 78),    -- #4E4E4E
+	TabHover = Color3.fromRGB(91, 91, 91),       -- #5B5B5B
+	RowBg = Color3.fromRGB(31, 31, 31),          -- #1F1F1F
+	RowHover = Color3.fromRGB(38, 38, 38),       -- #262626
+	Divider = Color3.fromRGB(36, 36, 36),        -- #242424
+	DropdownBorder = Color3.fromRGB(53, 53, 53), -- #353535
+	DropdownBg = Color3.fromRGB(29, 29, 29),     -- #1D1D1D
+	GoldBorder = Color3.fromRGB(189, 168, 40),   -- #BDA828
+	LogoGold = Color3.fromRGB(245, 218, 22),     -- #F5DA16
+	LogoSheen = Color3.fromRGB(255, 245, 175),   -- #FFF5AF
+	BlueActive = Color3.fromRGB(54, 136, 232),   -- #3688E8
+	GrayOff = Color3.fromRGB(57, 57, 57),        -- #393939
+	TextWhite = Color3.fromRGB(255, 255, 255),
+	TextBright = Color3.fromRGB(228, 228, 228),
+	TextTitle = Color3.fromRGB(214, 214, 214),
+	TextMuted = Color3.fromRGB(136, 136, 136),
+	TextTab = Color3.fromRGB(216, 216, 216),
+	CheckDark = Color3.fromRGB(22, 22, 22),
+}
+
+-- Shared Hub State
+local HubState = {
+	ActiveTab = "main",
+	IsOpen = true,
+	CakePrinceKills = 16,
+	SelectedWeapon = "Cận chiến",
+	Toggles = {
+		autoFarmCakePrince = false,
+		autoCakePrince = false,
+		fastAttack = true,
+		bringMob = true,
+		getQuestWhenFarm = true,
+		activateRaceV3 = false,
+		autoHaki = false,
+		autoHopServer = false,
+		autoKenHaki = false,
+		bypassTeleport = false,
+		autoCdk = false,
+		autoSoulGuitar = false,
+		autoTushita = false,
+		autoYama = false,
+		autoSaber = true,
+		autoPoleV2 = false,
+		autoMirage = false,
+		autoPullLever = false,
+		autoTrial = false,
+		autoTrainV4 = false,
+		killPlayerTrial = false,
+		autoGear = true,
+		autoBuyBone = false,
+		randomFruit = false,
+		autoStoreFruit = true,
+		buyLegendarySword = false,
+		buyHakiColor = false,
+		refundStats = false,
+		autoSeaBeast = false,
+		autoTerrorShark = false,
+		autoShipRaid = false,
+		autoLeviathan = false,
+		flyBoat = false,
+		waterWalk = true,
+	},
+	Callbacks = {},
+}
+
+local TABS = {
+	{ id = "main", label = "Main" },
+	{ id = "item-farm", label = "Item Farm" },
+	{ id = "race-v4", label = "Race V4" },
+	{ id = "cua-hang", label = "Cửa Hàng" },
+	{ id = "sea-events", label = "Sea Events" },
+}
+
+local WEAPON_OPTIONS = { "Cận chiến", "Kiếm", "Trái Ác Quỷ", "Súng" }
+
+local function getTabData(tabId)
+	if tabId == "main" then
+		return {
+			left = {
+				title = "Farm Cake Prince",
+				counter = "Kill Cake Prince: " .. tostring(HubState.CakePrinceKills),
+				toggles = {
+					{ id = "autoFarmCakePrince", label = "Auto Farm Cake Prince" },
+					{ id = "autoCakePrince", label = "Auto Cake Prince" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = true,
+				toggles = {
+					{ id = "fastAttack", label = "Fast Attack" },
+					{ id = "bringMob", label = "Bring Mob" },
+					{ id = "getQuestWhenFarm", label = "Get Quest When Farm" },
+					{ id = "activateRaceV3", label = "Kích hoạt Race V3" },
+					{ id = "autoHaki", label = "Auto Bật Haki" },
+					{ id = "autoKenHaki", label = "Auto Bật Ken" },
+					{ id = "autoHopServer", label = "Auto Hop Server" },
+					{ id = "bypassTeleport", label = "Bypass Teleport" },
+				},
+			},
+		}
+	elseif tabId == "item-farm" then
+		return {
+			left = {
+				title = "Item Farm",
+				counter = "Status: Ready",
+				toggles = {
+					{ id = "autoCdk", label = "Auto Cursed Dual Katana" },
+					{ id = "autoSoulGuitar", label = "Auto Soul Guitar" },
+					{ id = "autoTushita", label = "Auto Tushita" },
+					{ id = "autoYama", label = "Auto Yama" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = true,
+				toggles = {
+					{ id = "autoSaber", label = "Auto Saber V2" },
+					{ id = "autoPoleV2", label = "Auto Pole V2" },
+					{ id = "fastAttack", label = "Fast Attack" },
+					{ id = "bringMob", label = "Bring Mob" },
+				},
+			},
+		}
+	elseif tabId == "race-v4" then
+		return {
+			left = {
+				title = "Race V4 Trial",
+				counter = "Full Moon: Checking",
+				toggles = {
+					{ id = "autoMirage", label = "Auto Mirage Island" },
+					{ id = "autoPullLever", label = "Auto Pull Lever" },
+					{ id = "autoTrial", label = "Auto Complete Trial" },
+					{ id = "autoTrainV4", label = "Auto Train V4" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "killPlayerTrial", label = "Kill Player In Trial" },
+					{ id = "autoGear", label = "Auto Buy Gear" },
+					{ id = "activateRaceV3", label = "Kích hoạt Race V3" },
+					{ id = "fastAttack", label = "Fast Attack" },
+				},
+			},
+		}
+	elseif tabId == "cua-hang" then
+		return {
+			left = {
+				title = "Cửa Hàng Trái",
+				counter = "Fragments: ƒ67,467",
+				toggles = {
+					{ id = "autoBuyBone", label = "Random Surprise Bone" },
+					{ id = "randomFruit", label = "Random Devil Fruit" },
+					{ id = "autoStoreFruit", label = "Auto Store Fruit" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "buyLegendarySword", label = "Auto Buy Legendary Sword" },
+					{ id = "buyHakiColor", label = "Auto Buy Haki Color" },
+					{ id = "refundStats", label = "Refund Stats (2,500 ƒ)" },
+				},
+			},
+		}
+	else
+		return {
+			left = {
+				title = "Sea Events",
+				counter = "Danger Level: Zone 6",
+				toggles = {
+					{ id = "autoSeaBeast", label = "Auto Farm Sea Beast" },
+					{ id = "autoTerrorShark", label = "Auto Terror Shark" },
+					{ id = "autoShipRaid", label = "Auto Ship Raid" },
+					{ id = "autoLeviathan", label = "Auto Hunt Leviathan" },
+				},
+			},
+			right = {
+				title = "Settings",
+				hasGear = true,
+				hasDropdown = false,
+				toggles = {
+					{ id = "flyBoat", label = "Boat Speed Boost" },
+					{ id = "waterWalk", label = "Walk On Water" },
+					{ id = "fastAttack", label = "Fast Attack" },
+				},
+			},
+		}
+	end
+end
+
+-- Helper utilities
+local function round(n)
+	return math.floor(n + 0.5)
+end
+
+local function addCorner(parent, radiusPx)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radiusPx)
+	corner.Parent = parent
+	return corner
+end
+
+local function addStroke(parent, color, thickness)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = thickness or 1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = parent
+	return stroke
+end
+
+local function tween(instance, props, duration)
+	local t = TweenService:Create(
+		instance,
+		TweenInfo.new(duration or 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		props
+	)
+	t:Play()
+	return t
+end
+
+local LOGO_ASSET_ID = "132224343340770"
+
+-- Logo ImageLabel using Decal/Image ID 132224343340770 (with rbxthumb fallback)
+local function buildHubLogo(parent, scaleFactor)
+	local s = scaleFactor or 1
+	local img = Instance.new("ImageLabel")
+	img.Name = "HubLogo"
+	img.Size = UDim2.fromOffset(round(58 * s), round(44 * s))
+	img.BackgroundTransparency = 1
+	img.ScaleType = Enum.ScaleType.Fit
+	img.Image = "rbxassetid://" .. LOGO_ASSET_ID
+	img.Parent = parent
+	addCorner(img, round(8 * s))
+
+	-- Fallback to rbxthumb if ID is a Decal rather than a Texture/Image ID
+	task.delay(1.2, function()
+		if img and img.Parent and not img.IsLoaded then
+			img.Image = "rbxthumb://type=Asset&id=" .. LOGO_ASSET_ID .. "&w=420&h=420"
+		end
+	end)
+
+	return img
+end
+
+-- Create Root ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = GUI_NAME
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.Parent = PARENT_CONTAINER
+
+local connections = {}
+local function track(conn)
+	table.insert(connections, conn)
+	return conn
+end
+
+-- Floating Mini Toggle Button (top-left outside window)
+local MiniToggleBtn = Instance.new("TextButton")
+MiniToggleBtn.Name = "MiniToggle"
+MiniToggleBtn.Size = UDim2.fromOffset(44, 44)
+MiniToggleBtn.Position = UDim2.fromOffset(22, 92)
+MiniToggleBtn.BackgroundColor3 = COLORS.WindowBg
+MiniToggleBtn.Text = ""
+MiniToggleBtn.AutoButtonColor = false
+MiniToggleBtn.Parent = ScreenGui
+addCorner(MiniToggleBtn, 10)
+local miniStroke = addStroke(MiniToggleBtn, Color3.fromRGB(44, 44, 44), 1)
+
+local miniLogo = buildHubLogo(MiniToggleBtn, 0.62)
+miniLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+miniLogo.Position = UDim2.fromScale(0.5, 0.5)
+
+-- Main 1:1 Window (950 x 554 base, compact UIScale)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "HubWindow"
+MainFrame.Size = UDim2.fromOffset(950, 554)
+MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.BackgroundColor3 = COLORS.WindowBg
+MainFrame.ClipsDescendants = false
+MainFrame.Parent = ScreenGui
+addCorner(MainFrame, 14)
+addStroke(MainFrame, COLORS.GoldBorder, 1.5)
+
+-- Compact 1:1 UIScale so the menu stays sleek & comfortably sized on PC and Mobile
+local MainScale = Instance.new("UIScale")
+MainScale.Parent = MainFrame
+
+local function updateResponsiveScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	if vp.X <= 2 or vp.Y <= 2 then
+		vp = Vector2.new(1280, 720)
+	end
+	local scaleX = (vp.X * 0.56) / 950
+	local scaleY = (vp.Y * 0.68) / 554
+	local s = math.min(0.65, scaleX, scaleY)
+	MainScale.Scale = math.max(0.32, s)
+end
+
+local camSizeConn = nil
+local function bindCameraResize()
+	if camSizeConn and camSizeConn.Connected then
+		camSizeConn:Disconnect()
+		camSizeConn = nil
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		camSizeConn = track(cam:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale))
+	end
+	updateResponsiveScale()
+end
+
+bindCameraResize()
+track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCameraResize))
+
+-- Header Bar (110px) - BackgroundTransparency = 1 so MainFrame rounded corners stay crisp
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 110)
+Header.BackgroundTransparency = 1
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+
+local LogoSlot = Instance.new("Frame")
+LogoSlot.Size = UDim2.fromOffset(154, 110)
+LogoSlot.BackgroundTransparency = 1
+LogoSlot.Parent = Header
+
+local headerLogo = buildHubLogo(LogoSlot, 1)
+headerLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+headerLogo.Position = UDim2.new(0.5, -4, 0.5, 0)
+
+-- Top Tab Bar Strip (#232323) extending to right edge
+local TabStripContainer = Instance.new("Frame")
+TabStripContainer.Size = UDim2.new(1, -154, 0, 64)
+TabStripContainer.Position = UDim2.fromOffset(154, 23)
+TabStripContainer.BackgroundTransparency = 1
+TabStripContainer.ClipsDescendants = true
+TabStripContainer.Parent = Header
+
+local TabStripBg = Instance.new("Frame")
+TabStripBg.Size = UDim2.fromScale(1, 1)
+TabStripBg.BackgroundColor3 = COLORS.TabStripBg
+TabStripBg.BorderSizePixel = 0
+TabStripBg.ZIndex = 1
+TabStripBg.Parent = TabStripContainer
+addCorner(TabStripBg, 8)
+
+-- Square-off right edge of TabStripContainer flush against window border
+local TabStripRightFill = Instance.new("Frame")
+TabStripRightFill.Size = UDim2.fromOffset(12, 64)
+TabStripRightFill.Position = UDim2.new(1, -12, 0, 0)
+TabStripRightFill.BackgroundColor3 = COLORS.TabStripBg
+TabStripRightFill.BorderSizePixel = 0
+TabStripRightFill.ZIndex = 1
+TabStripRightFill.Parent = TabStripContainer
+
+local TabScroll = Instance.new("ScrollingFrame")
+TabScroll.Size = UDim2.fromScale(1, 1)
+TabScroll.BackgroundTransparency = 1
+TabScroll.BorderSizePixel = 0
+TabScroll.ScrollBarThickness = 0
+TabScroll.ScrollingDirection = Enum.ScrollingDirection.X
+TabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabScroll.ZIndex = 2
+TabScroll.Parent = TabStripContainer
+
+local tabPadding = Instance.new("UIPadding")
+tabPadding.PaddingLeft = UDim.new(0, 14)
+tabPadding.PaddingRight = UDim.new(0, 14)
+tabPadding.Parent = TabScroll
+
+local tabList = Instance.new("UIListLayout")
+tabList.FillDirection = Enum.FillDirection.Horizontal
+tabList.VerticalAlignment = Enum.VerticalAlignment.Center
+tabList.SortOrder = Enum.SortOrder.LayoutOrder
+tabList.Padding = UDim.new(0, 26)
+tabList.Parent = TabScroll
+
+local function syncTabCanvas()
+	TabScroll.CanvasSize = UDim2.fromOffset(tabList.AbsoluteContentSize.X + 28, 0)
+end
+track(tabList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncTabCanvas))
+
+-- Two-Column Body Area
+local BodyFrame = Instance.new("Frame")
+BodyFrame.Name = "Body"
+BodyFrame.Position = UDim2.fromOffset(13, 110)
+BodyFrame.Size = UDim2.new(1, -26, 1, -120)
+BodyFrame.BackgroundTransparency = 1
+BodyFrame.Parent = MainFrame
+
+local function createColumnPanel(name, position, size)
+	local wrapper = Instance.new("Frame")
+	wrapper.Name = name .. "_Wrapper"
+	wrapper.Position = position
+	wrapper.Size = size
+	wrapper.BackgroundColor3 = COLORS.PanelBg
+	wrapper.BorderSizePixel = 0
+	wrapper.Parent = BodyFrame
+	addCorner(wrapper, 10)
+	addStroke(wrapper, COLORS.PanelBorder, 1)
+
+	local panel = Instance.new("ScrollingFrame")
+	panel.Name = name
+	panel.Position = UDim2.fromOffset(0, 6)
+	panel.Size = UDim2.new(1, 0, 1, -12)
+	panel.BackgroundTransparency = 1
+	panel.BorderSizePixel = 0
+	panel.ClipsDescendants = true
+	panel.ScrollBarThickness = 3
+	panel.ScrollBarImageColor3 = Color3.fromRGB(48, 48, 48)
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.CanvasSize = UDim2.new(0, 0, 0, 0)
+	panel.Parent = wrapper
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 24)
+	pad.PaddingRight = UDim.new(0, 24)
+	pad.PaddingTop = UDim.new(0, 30)
+	pad.PaddingBottom = UDim.new(0, 12)
+	pad.Parent = panel
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 0)
+	layout.Parent = panel
+
+	track(layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		panel.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 42)
+	end))
+
+	return panel
+end
+
+local LeftPanel = createColumnPanel("LeftPanel", UDim2.fromScale(0, 0), UDim2.new(0.5, -6, 1, 0))
+local RightPanel = createColumnPanel("RightPanel", UDim2.new(0.5, 6, 0, 0), UDim2.new(0.5, -6, 1, 0))
+
+-- Swipe-to-Scroll Controller (works smoothly on Touch & Mouse even over TextButtons)
+local function createSwipeController(scrollingFrame, axis)
+	local state = {
+		dragging = false,
+		swiped = false,
+		lastSwipeTime = 0,
+		dragInput = nil,
+		startPos = nil,
+		startCanvas = Vector2.new(0, 0),
+	}
+
+	local function bindTarget(target)
+		track(target.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				state.dragging = true
+				state.swiped = false
+				state.dragInput = input
+				state.startPos = input.Position
+				state.startCanvas = scrollingFrame.CanvasPosition
+			end
+		end))
+	end
+
+	bindTarget(scrollingFrame)
+
+	track(UserInputService.InputChanged:Connect(function(input)
+		if not state.dragging then
+			return
+		end
+		if input == state.dragInput or input.UserInputType == Enum.UserInputType.MouseMovement then
+			local delta = input.Position - state.startPos
+			local scale = MainScale.Scale > 0 and MainScale.Scale or 1
+			if axis == "X" then
+				if math.abs(delta.X) > 6 then
+					state.swiped = true
+					local maxX = math.max(0, scrollingFrame.CanvasSize.X.Offset - scrollingFrame.AbsoluteWindowSize.X / scale)
+					local nextX = math.max(0, math.min(maxX, state.startCanvas.X - (delta.X / scale)))
+					scrollingFrame.CanvasPosition = Vector2.new(nextX, 0)
+				end
+			else
+				if math.abs(delta.Y) > 6 then
+					state.swiped = true
+					local maxY = math.max(0, scrollingFrame.CanvasSize.Y.Offset - scrollingFrame.AbsoluteWindowSize.Y / scale)
+					local nextY = math.max(0, math.min(maxY, state.startCanvas.Y - (delta.Y / scale)))
+					scrollingFrame.CanvasPosition = Vector2.new(0, nextY)
+				end
+			end
+		end
+	end))
+
+	track(UserInputService.InputEnded:Connect(function(input)
+		if input == state.dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if state.dragging then
+				if state.swiped then
+					state.lastSwipeTime = os.clock()
+				end
+				state.dragging = false
+				state.dragInput = nil
+			end
+		end
+	end))
+
+	return {
+		bind = bindTarget,
+		wasSwiped = function()
+			return state.swiped or (os.clock() - state.lastSwipeTime < 0.04)
+		end,
+	}
+end
+
+local tabSwipe = createSwipeController(TabScroll, "X")
+local leftSwipe = createSwipeController(LeftPanel, "Y")
+local rightSwipe = createSwipeController(RightPanel, "Y")
+
+-- Click-outside backdrop for dropdown
+local DropdownBackdrop = Instance.new("TextButton")
+DropdownBackdrop.Name = "DropdownBackdrop"
+DropdownBackdrop.Size = UDim2.fromScale(1, 1)
+DropdownBackdrop.BackgroundTransparency = 1
+DropdownBackdrop.Text = ""
+DropdownBackdrop.Visible = false
+DropdownBackdrop.ZIndex = 49
+DropdownBackdrop.Parent = MainFrame
+
+-- Dropdown Popover Overlay (rendered at MainFrame level so ScrollingFrame never clips it)
+local DropdownOverlay = Instance.new("Frame")
+DropdownOverlay.Name = "DropdownOverlay"
+DropdownOverlay.Size = UDim2.fromOffset(224, #WEAPON_OPTIONS * 34 + 8)
+DropdownOverlay.BackgroundColor3 = COLORS.DropdownBg
+DropdownOverlay.Visible = false
+DropdownOverlay.ZIndex = 50
+DropdownOverlay.Parent = MainFrame
+addCorner(DropdownOverlay, 8)
+addStroke(DropdownOverlay, Color3.fromRGB(58, 58, 58), 1)
+
+local ddPad = Instance.new("UIPadding")
+ddPad.PaddingTop = UDim.new(0, 4)
+ddPad.PaddingBottom = UDim.new(0, 4)
+ddPad.Parent = DropdownOverlay
+
+local ddLayout = Instance.new("UIListLayout")
+ddLayout.FillDirection = Enum.FillDirection.Vertical
+ddLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ddLayout.Parent = DropdownOverlay
+
+local dropdownOpen = false
+local activeWeaponLabel = nil
+local activeCounterLabel = nil
+local weaponOptionButtons = {}
+
+local function setDropdownOpen(isOpen)
+	dropdownOpen = isOpen
+	DropdownOverlay.Visible = isOpen
+	DropdownBackdrop.Visible = isOpen
+end
+
+track(DropdownBackdrop.MouseButton1Click:Connect(function()
+	setDropdownOpen(false)
+end))
+
+track(RightPanel:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	if dropdownOpen then
+		setDropdownOpen(false)
+	end
+end))
+
+local function refreshDropdownHighlight()
+	for opt, btn in pairs(weaponOptionButtons) do
+		local selected = (opt == HubState.SelectedWeapon)
+		btn.BackgroundColor3 = selected and Color3.fromRGB(44, 44, 44) or COLORS.DropdownBg
+		btn.TextColor3 = selected and COLORS.TextWhite or Color3.fromRGB(181, 181, 181)
+	end
+	if activeWeaponLabel then
+		activeWeaponLabel.Text = HubState.SelectedWeapon
+	end
+end
+
+for idx, opt in ipairs(WEAPON_OPTIONS) do
+	local itemBtn = Instance.new("TextButton")
+	itemBtn.LayoutOrder = idx
+	itemBtn.Size = UDim2.new(1, 0, 0, 34)
+	itemBtn.BackgroundColor3 = COLORS.DropdownBg
+	itemBtn.BorderSizePixel = 0
+	itemBtn.AutoButtonColor = false
+	itemBtn.Text = "   " .. opt
+	itemBtn.TextXAlignment = Enum.TextXAlignment.Left
+	itemBtn.Font = Enum.Font.GothamSemibold
+	itemBtn.TextSize = 15
+	itemBtn.TextColor3 = Color3.fromRGB(181, 181, 181)
+	itemBtn.ZIndex = 51
+	itemBtn.Parent = DropdownOverlay
+
+	track(itemBtn.MouseEnter:Connect(function()
+		if HubState.SelectedWeapon ~= opt then
+			itemBtn.BackgroundColor3 = COLORS.RowHover
+			itemBtn.TextColor3 = COLORS.TextWhite
+		end
+	end))
+	track(itemBtn.MouseLeave:Connect(function()
+		refreshDropdownHighlight()
+	end))
+	track(itemBtn.MouseButton1Click:Connect(function()
+		HubState.SelectedWeapon = opt
+		setDropdownOpen(false)
+		refreshDropdownHighlight()
+		if HubState.Callbacks.OnWeaponChange then
+			pcall(HubState.Callbacks.OnWeaponChange, opt)
+		end
+	end))
+
+	weaponOptionButtons[opt] = itemBtn
+end
+
+-- Build Panel Helpers
+local function clearPanelChildren(panel)
+	for _, child in ipairs(panel:GetChildren()) do
+		if not child:IsA("UIPadding") and not child:IsA("UIListLayout") then
+			child:Destroy()
+		end
+	end
+end
+
+local function addSpacer(parent, heightPx, order)
+	local sp = Instance.new("Frame")
+	sp.LayoutOrder = order
+	sp.Size = UDim2.new(1, 0, 0, heightPx)
+	sp.BackgroundTransparency = 1
+	sp.Parent = parent
+	return sp
+end
+
+local function createToggleRow(parent, item, isLeft, order, swipeCtrl)
+	local enabled = HubState.Toggles[item.id] == true
+	local rowHeight = isLeft and 60 or 59
+
+	local row = Instance.new("TextButton")
+	row.Name = "Toggle_" .. item.id
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, rowHeight)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Text = ""
+	row.AutoButtonColor = false
+	row.Parent = parent
+	addCorner(row, 8)
+
+	if swipeCtrl then
+		swipeCtrl.bind(row)
+	end
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -68, 1, 0)
+	lbl.Position = UDim2.fromOffset(15, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = item.label
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 15
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.TextColor3 = enabled and COLORS.TextBright or COLORS.TextMuted
+	lbl.Parent = row
+
+	local circle = Instance.new("Frame")
+	circle.Size = UDim2.fromOffset(38, 38)
+	circle.Position = UDim2.new(1, -53, 0.5, 0)
+	circle.AnchorPoint = Vector2.new(0, 0.5)
+	circle.BackgroundColor3 = enabled and COLORS.BlueActive or COLORS.GrayOff
+	circle.BorderSizePixel = 0
+	circle.Parent = row
+	addCorner(circle, 19)
+
+	-- Crisp dark checkmark drawn with 2 rotated bars (#161616)
+	local checkHolder = Instance.new("Frame")
+	checkHolder.Size = UDim2.fromOffset(22, 22)
+	checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+	checkHolder.Position = UDim2.fromScale(0.5, 0.5)
+	checkHolder.BackgroundTransparency = 1
+	checkHolder.Visible = enabled
+	checkHolder.Parent = circle
+
+	local shortLeg = Instance.new("Frame")
+	shortLeg.Size = UDim2.fromOffset(7, 3)
+	shortLeg.Position = UDim2.fromOffset(3, 12)
+	shortLeg.BackgroundColor3 = COLORS.CheckDark
+	shortLeg.BorderSizePixel = 0
+	shortLeg.Rotation = 45
+	shortLeg.Parent = checkHolder
+	addCorner(shortLeg, 2)
+
+	local longLeg = Instance.new("Frame")
+	longLeg.Size = UDim2.fromOffset(13, 3)
+	longLeg.Position = UDim2.fromOffset(7, 10)
+	longLeg.BackgroundColor3 = COLORS.CheckDark
+	longLeg.BorderSizePixel = 0
+	longLeg.Rotation = -45
+	longLeg.Parent = checkHolder
+	addCorner(longLeg, 2)
+
+	track(row.MouseEnter:Connect(function()
+		tween(row, { BackgroundColor3 = COLORS.RowHover }, 0.12)
+	end))
+	track(row.MouseLeave:Connect(function()
+		tween(row, { BackgroundColor3 = COLORS.RowBg }, 0.12)
+	end))
+
+	track(row.MouseButton1Click:Connect(function()
+		if swipeCtrl and swipeCtrl.wasSwiped() then
+			return
+		end
+		setDropdownOpen(false)
+
+		local nextState = not (HubState.Toggles[item.id] == true)
+		HubState.Toggles[item.id] = nextState
+		checkHolder.Visible = nextState
+
+		tween(circle, { BackgroundColor3 = nextState and COLORS.BlueActive or COLORS.GrayOff }, 0.14)
+		tween(lbl, { TextColor3 = nextState and COLORS.TextBright or COLORS.TextMuted }, 0.14)
+
+		if HubState.Callbacks[item.id] then
+			pcall(HubState.Callbacks[item.id], nextState)
+		end
+		if HubState.Callbacks.OnToggle then
+			pcall(HubState.Callbacks.OnToggle, item.id, nextState)
+		end
+	end))
+end
+
+local function createWeaponDropdownRow(parent, order, swipeCtrl)
+	local row = Instance.new("Frame")
+	row.Name = "SelectWeaponRow"
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, 59)
+	row.BackgroundColor3 = COLORS.RowBg
+	row.BorderSizePixel = 0
+	row.Parent = parent
+	addCorner(row, 8)
+
+	if swipeCtrl then
+		swipeCtrl.bind(row)
+	end
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -250, 1, 0)
+	lbl.Position = UDim2.fromOffset(15, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "Select Weapon"
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 15
+	lbl.TextColor3 = COLORS.TextMuted
+	lbl.Parent = row
+
+	local ddBtn = Instance.new("TextButton")
+	ddBtn.Size = UDim2.fromOffset(224, 41)
+	ddBtn.Position = UDim2.new(1, -238, 0.5, 0)
+	ddBtn.AnchorPoint = Vector2.new(0, 0.5)
+	ddBtn.BackgroundColor3 = COLORS.RowBg
+	ddBtn.BorderSizePixel = 0
+	ddBtn.Text = ""
+	ddBtn.AutoButtonColor = false
+	ddBtn.Parent = row
+	addCorner(ddBtn, 8)
+	local ddStroke = addStroke(ddBtn, COLORS.DropdownBorder, 1)
+
+	if swipeCtrl then
+		swipeCtrl.bind(ddBtn)
+	end
+
+	local valLabel = Instance.new("TextLabel")
+	valLabel.Size = UDim2.new(1, -28, 1, 0)
+	valLabel.Position = UDim2.fromOffset(14, 0)
+	valLabel.BackgroundTransparency = 1
+	valLabel.Text = HubState.SelectedWeapon
+	valLabel.TextXAlignment = Enum.TextXAlignment.Left
+	valLabel.Font = Enum.Font.GothamSemibold
+	valLabel.TextSize = 15
+	valLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+	valLabel.Parent = ddBtn
+	activeWeaponLabel = valLabel
+
+	track(ddBtn.MouseEnter:Connect(function()
+		ddStroke.Color = Color3.fromRGB(78, 78, 78)
+	end))
+	track(ddBtn.MouseLeave:Connect(function()
+		ddStroke.Color = COLORS.DropdownBorder
+	end))
+
+	track(ddBtn.MouseButton1Click:Connect(function()
+		if swipeCtrl and swipeCtrl.wasSwiped() then
+			return
+		end
+		local nextOpen = not dropdownOpen
+		if nextOpen then
+			local scale = MainScale.Scale > 0 and MainScale.Scale or 1
+			local absPos = ddBtn.AbsolutePosition
+			local mainPos = MainFrame.AbsolutePosition
+			local relX = (absPos.X - mainPos.X) / scale
+			local relY = (absPos.Y - mainPos.Y) / scale
+			DropdownOverlay.Position = UDim2.fromOffset(round(relX), round(relY + 46))
+			refreshDropdownHighlight()
+		end
+		setDropdownOpen(nextOpen)
+	end))
+end
+
+local tabButtons = {}
+
+local function renderActiveTab()
+	setDropdownOpen(false)
+	activeWeaponLabel = nil
+	activeCounterLabel = nil
+
+	for _, tabInfo in ipairs(TABS) do
+		local btn = tabButtons[tabInfo.id]
+		if btn then
+			local isActive = (tabInfo.id == HubState.ActiveTab)
+			tween(btn, {
+				BackgroundColor3 = isActive and COLORS.TabActive or COLORS.TabInactive,
+				TextColor3 = isActive and COLORS.TextWhite or COLORS.TextTab,
+			}, 0.14)
+		end
+	end
+
+	local data = getTabData(HubState.ActiveTab)
+
+	-- Render Left Column
+	clearPanelChildren(LeftPanel)
+	local leftTitle = Instance.new("TextLabel")
+	leftTitle.LayoutOrder = 1
+	leftTitle.Size = UDim2.new(1, 0, 0, 18)
+	leftTitle.BackgroundTransparency = 1
+	leftTitle.Text = data.left.title
+	leftTitle.Font = Enum.Font.GothamSemibold
+	leftTitle.TextSize = 15
+	leftTitle.TextColor3 = COLORS.TextTitle
+	leftTitle.Parent = LeftPanel
+
+	addSpacer(LeftPanel, 17, 2)
+
+	local leftDivider = Instance.new("Frame")
+	leftDivider.LayoutOrder = 3
+	leftDivider.Size = UDim2.new(1, 0, 0, 1)
+	leftDivider.BackgroundColor3 = COLORS.Divider
+	leftDivider.BorderSizePixel = 0
+	leftDivider.Parent = LeftPanel
+
+	local order = 4
+	if data.left.counter then
+		addSpacer(LeftPanel, 43, order)
+		order = order + 1
+
+		local counterLbl = Instance.new("TextLabel")
+		counterLbl.LayoutOrder = order
+		counterLbl.Size = UDim2.new(1, 0, 0, 18)
+		counterLbl.BackgroundTransparency = 1
+		counterLbl.Text = data.left.counter
+		counterLbl.Font = Enum.Font.GothamSemibold
+		counterLbl.TextSize = 16
+		counterLbl.TextColor3 = COLORS.TextBright
+		counterLbl.Parent = LeftPanel
+		activeCounterLabel = (HubState.ActiveTab == "main") and counterLbl or nil
+		order = order + 1
+
+		addSpacer(LeftPanel, 63, order)
+		order = order + 1
+	else
+		addSpacer(LeftPanel, 18, order)
+		order = order + 1
+	end
+
+	for idx, item in ipairs(data.left.toggles) do
+		createToggleRow(LeftPanel, item, true, order, leftSwipe)
+		order = order + 1
+		if idx < #data.left.toggles then
+			addSpacer(LeftPanel, 7, order)
+			order = order + 1
+		end
+	end
+
+	-- Render Right Column
+	clearPanelChildren(RightPanel)
+	local rightTitle = Instance.new("TextLabel")
+	rightTitle.LayoutOrder = 1
+	rightTitle.Size = UDim2.new(1, 0, 0, 18)
+	rightTitle.BackgroundTransparency = 1
+	rightTitle.Text = data.right.hasGear and ("⚙  " .. data.right.title .. "  ⚙") or data.right.title
+	rightTitle.Font = Enum.Font.GothamSemibold
+	rightTitle.TextSize = 15
+	rightTitle.TextColor3 = COLORS.TextTitle
+	rightTitle.Parent = RightPanel
+
+	addSpacer(RightPanel, 14, 2)
+
+	local rightDivider = Instance.new("Frame")
+	rightDivider.LayoutOrder = 3
+	rightDivider.Size = UDim2.new(1, 0, 0, 1)
+	rightDivider.BackgroundColor3 = COLORS.Divider
+	rightDivider.BorderSizePixel = 0
+	rightDivider.Parent = RightPanel
+
+	addSpacer(RightPanel, 19, 4)
+
+	local rOrder = 5
+	if data.right.hasDropdown then
+		createWeaponDropdownRow(RightPanel, rOrder, rightSwipe)
+		rOrder = rOrder + 1
+		if #data.right.toggles > 0 then
+			addSpacer(RightPanel, 7, rOrder)
+			rOrder = rOrder + 1
+		end
+	end
+
+	for idx, item in ipairs(data.right.toggles) do
+		createToggleRow(RightPanel, item, false, rOrder, rightSwipe)
+		rOrder = rOrder + 1
+		if idx < #data.right.toggles then
+			addSpacer(RightPanel, 7, rOrder)
+			rOrder = rOrder + 1
+		end
+	end
+end
+
+-- Build Tab Buttons
+for idx, tabInfo in ipairs(TABS) do
+	local isActive = (tabInfo.id == HubState.ActiveTab)
+	local btn = Instance.new("TextButton")
+	btn.Name = "Tab_" .. tabInfo.id
+	btn.LayoutOrder = idx
+	btn.Size = UDim2.fromOffset(194, 38)
+	btn.BackgroundColor3 = isActive and COLORS.TabActive or COLORS.TabInactive
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = false
+	btn.Text = tabInfo.label
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 15
+	btn.TextColor3 = isActive and COLORS.TextWhite or COLORS.TextTab
+	btn.ZIndex = 3
+	btn.Parent = TabScroll
+	addCorner(btn, 8)
+
+	tabSwipe.bind(btn)
+
+	track(btn.MouseEnter:Connect(function()
+		if HubState.ActiveTab ~= tabInfo.id then
+			tween(btn, { BackgroundColor3 = COLORS.TabHover, TextColor3 = COLORS.TextWhite }, 0.12)
+		end
+	end))
+	track(btn.MouseLeave:Connect(function()
+		if HubState.ActiveTab ~= tabInfo.id then
+			tween(btn, { BackgroundColor3 = COLORS.TabInactive, TextColor3 = COLORS.TextTab }, 0.12)
+		end
+	end))
+	track(btn.MouseButton1Click:Connect(function()
+		if tabSwipe.wasSwiped() then
+			return
+		end
+		HubState.ActiveTab = tabInfo.id
+		renderActiveTab()
+	end))
+
+	tabButtons[tabInfo.id] = btn
+end
+
+-- Draggable Helper (supports Mouse & Touch for PC and Mobile executors)
+local function makeDraggable(dragHandle, targetFrame, onClickOnly)
+	local dragging = false
+	local moved = false
+	local dragInput = nil
+	local startPos = nil
+	local startFramePos = nil
+
+	track(dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragInput = input
+			startPos = input.Position
+			startFramePos = targetFrame.Position
+		end
+	end))
+
+	track(UserInputService.InputChanged:Connect(function(input)
+		if not dragging then
+			return
+		end
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseMovement then
+			local delta = input.Position - startPos
+			if delta.Magnitude > 4 then
+				moved = true
+			end
+			targetFrame.Position = UDim2.new(
+				startFramePos.X.Scale,
+				startFramePos.X.Offset + delta.X,
+				startFramePos.Y.Scale,
+				startFramePos.Y.Offset + delta.Y
+			)
+		end
+	end))
+
+	track(UserInputService.InputEnded:Connect(function(input)
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if dragging then
+				dragging = false
+				dragInput = nil
+				if not moved and onClickOnly then
+					onClickOnly()
+				end
+			end
+		end
+	end))
+end
+
+-- Drag window via Header
+makeDraggable(Header, MainFrame)
+
+-- Drag & Click Mini Toggle Button
+makeDraggable(MiniToggleBtn, MiniToggleBtn, function()
+	HubState.IsOpen = not HubState.IsOpen
+	MainFrame.Visible = HubState.IsOpen
+	if not HubState.IsOpen then
+		setDropdownOpen(false)
+	end
+end)
+
+track(MiniToggleBtn.MouseEnter:Connect(function()
+	miniStroke.Color = COLORS.GoldBorder
+end))
+track(MiniToggleBtn.MouseLeave:Connect(function()
+	miniStroke.Color = Color3.fromRGB(44, 44, 44)
+end))
+
+-- Cleanup connections if ScreenGui is destroyed
+track(ScreenGui.Destroying:Connect(function()
+	for _, conn in ipairs(connections) do
+		if conn.Connected then
+			conn:Disconnect()
+		end
+	end
+end))
+
+-- Public helper methods
+function HubState.SetKillCount(count)
+	HubState.CakePrinceKills = tonumber(count) or HubState.CakePrinceKills
+	if activeCounterLabel and HubState.ActiveTab == "main" then
+		activeCounterLabel.Text = "Kill Cake Prince: " .. tostring(HubState.CakePrinceKills)
+	end
+end
+
+function HubState.Destroy()
+	ScreenGui:Destroy()
+end
+
+-- Initial render & canvas sync
+syncTabCanvas()
+renderActiveTab()
+
+-- Expose global state & callback table so you can bind your functions easily
+local env = (type(getgenv) == "function" and getgenv()) or _G
+env.BloxHub = HubState
